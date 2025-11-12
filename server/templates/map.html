@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Live SOS Alerts Map</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+    }
+    h2 {
+      background-color: #f44336;
+      color: white;
+      padding: 10px;
+      margin: 0;
+      text-align: center;
+    }
+    #map {
+      height: 90vh;
+      width: 100%;
+    }
+  </style>
+</head>
+<body>
+  <h2>📍 Live SOS Alerts Map</h2>
+  <div id="map"></div>
+
+  <script>
+    const map = L.map('map').setView([17.4445, 78.3496], 13); // Default center: Hyderabad
+
+    // Add tile layer
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    // Marker group for alerts
+    let alertLayer = L.layerGroup().addTo(map);
+
+    function loadAlerts() {
+      fetch("/alerts")
+        .then(res => res.json())
+        .then(alerts => {
+          alertLayer.clearLayers(); // Clear old markers
+
+          alerts.forEach(alert => {
+            const lat = alert.coords.lat;
+            const lng = alert.coords.lon || alert.coords.lng;
+
+            const marker = L.marker([lat, lng]).addTo(alertLayer);
+            marker.bindPopup(`
+              <b>🚨 ${alert.gesture}</b><br>
+              Time: ${alert.timestamp}<br>
+              <img src="/${alert.image_path}" width="150">
+            `);
+          });
+        })
+        .catch(err => console.error("Failed to load alerts:", err));
+    }
+
+    // Auto-refresh every 10 seconds
+    loadAlerts();
+    setInterval(loadAlerts, 10000);
+
+    // Get user's live location if possible
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition((position) => {
+        const userLat = position.coords.latitude;
+        const userLng = position.coords.longitude;
+
+        L.marker([userLat, userLng]).addTo(map)
+          .bindPopup("📍 Your Location")
+          .openPopup();
+
+        map.setView([userLat, userLng], 14);
+      }, () => {
+        console.warn("📵 Location access denied.");
+      });
+    } else {
+      console.warn("🌐 Geolocation not supported.");
+    }
+  </script>
+</body>
+</html>

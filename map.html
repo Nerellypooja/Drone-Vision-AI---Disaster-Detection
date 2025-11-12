@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🌍 Drone Alert Map</title>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha512-sA+3f36J8u0TyTJ9UjaZ5TQdE0uFYBbwEP3lX8b98Umf8kdSTrx7fsnOMbD6sokRSqTV4DbPpo2DqSEzV1dQOQ=="
+    crossorigin=""
+  />
+  <style>
+    #map { height: 100vh; width: 100vw; }
+    body { margin: 0; }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const map = L.map('map').setView([17.385044, 78.486671], 13);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/">OpenStreetMap</a> contributors'
+    }).addTo(map);
+
+    fetch("/static/alert_data.json")
+      .then(res => res.json())
+      .then(alerts => {
+        alerts.forEach(alert => {
+          const color = {
+            person: "green",
+            fire: "red",
+            smoke: "orange",
+            sos: "purple"
+          }[alert.gesture] || "blue";
+
+          const marker = L.circleMarker([alert.coordinates.lat, alert.coordinates.lon], {
+            radius: 8,
+            color,
+            fillColor: color,
+            fillOpacity: 0.7
+          }).addTo(map);
+
+          marker.bindPopup(`
+            <b>${alert.gesture.toUpperCase()}</b><br>
+            Time: ${alert.timestamp}<br>
+            Location: ${alert.coordinates.lat.toFixed(4)}, ${alert.coordinates.lon.toFixed(4)}
+          `);
+        });
+      })
+      .catch(err => console.error("Failed to load alerts:", err));
+
+    // Optional: Refresh map every 10 seconds
+    setInterval(() => location.reload(), 10000);
+  </script>
+</body>
+</html>
